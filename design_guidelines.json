@@ -1,0 +1,63 @@
+{
+  "theme": "Organic & Earthy (Tourism & Nature) - Light & Dark modes supported",
+  "typography": {
+    "headings": "Tajawal (Arabic) / Outfit (English). Weights: font-bold to font-black. Do not use Inter or Roboto for headings.",
+    "body": "IBM Plex Sans Arabic / IBM Plex Sans. Weights: font-normal, font-medium.",
+    "notes": "Use tracking-tight for large headings. Ensure generous line-height for Arabic text (leading-relaxed) for readability."
+  },
+  "colors": {
+    "primary": "#1E3F20",
+    "secondary": "#4A6B46",
+    "accent": "#C05E44",
+    "background_light": "#FAFAFA",
+    "surface_light": "#F4F1ED",
+    "background_dark": "#0A0C0A",
+    "surface_dark": "#121612",
+    "text_dark": "#0A0A0A",
+    "text_light": "#FAFAFA",
+    "border_light": "#E5E5E5",
+    "border_dark": "#2A2A2A"
+  },
+  "layouts": {
+    "hero_video": "Full viewport height (min-h-[90vh]) video banner showing nature/river. Overlay with bg-black/40 (NO darker). Text must be text-5xl to text-6xl+ with tight tracking. Use nature_aerial image as poster/fallback.",
+    "features_grid": "Bento 'Tetris' grid (grid-cols-1 md:grid-cols-8 lg:grid-cols-12), gap-8, asymmetric spans. Do not perfectly align everything; leave breathing room.",
+    "restaurants_grid": "Responsive grid (grid-cols-1 md:grid-cols-2 lg:grid-cols-3) gap-8. Cards should have no internal padding for images, but p-6 or p-8 for text areas.",
+    "restaurant_detail": "Split layout: Image gallery/hero on top, Details and Table Reservation Form on the side/bottom.",
+    "dashboard": "High density grid (grid-cols-1 md:grid-cols-4), tight gaps (gap-4). Sharp edges or max 8px border-radius. Avoid teal green for dashboard."
+  },
+  "motion": {
+    "hover": "-translate-y-1, shadow-[0_8px_30px_rgb(0,0,0,0.12)], border color shifting.",
+    "transitions": "Use specific transitions (e.g., transition-transform duration-300 ease-out). NEVER use transition-all.",
+    "entrance": "Staggered fade-up (opacity-0 to opacity-100, translate-y-4 to translate-y-0)."
+  },
+  "components": {
+    "marketing": "Pure HTML/Tailwind. Custom overlapping divs, large paddings (py-24 or py-32).",
+    "forms": "Shadcn components (Input, Select, Calendar, Form). Must style them to remove the default 'Vercel' look and match the Earthy theme.",
+    "dashboard_table": "Shadcn Table for reservations.",
+    "notifications": "Sonner for toasts. Integrate an HTML5 `<audio>` element for the reservation alert sound in the dashboard."
+  },
+  "accessibility": {
+    "rtl_support": "CRITICAL: The site is bilingual (AR/EN). You MUST use Tailwind's logical properties (`ps-*`, `pe-*`, `ms-*`, `me-*`, `text-start`, `text-end`, `border-s`, `border-e`) instead of physical left/right. When the language toggles, change the `dir` attribute on the HTML or main wrapper to 'rtl' or 'ltr'.",
+    "contrast": "Apply text-shadow or a soft gradient overlay behind text sitting on images/videos.",
+    "test_ids": "Add `data-testid` to all interactive elements."
+  },
+  "image_urls": {
+    "hero_fallback": "https://images.unsplash.com/photo-1666008491587-803f34885df4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxyaXZlciUyMG1vdW50YWlucyUyMGx1c2glMjBncmVlbnxlbnwwfHx8fDE3ODYxMjIwNTl8MA&ixlib=rb-4.1.0&q=85",
+    "nature_aerial": "https://images.unsplash.com/photo-1605270160644-d52c6515c141?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwzfHxyaXZlciUyMG1vdW50YWlucyUyMGx1c2glMjBncmVlbnxlbnwwfHx8fDE3ODYxMjIwNTl8MA&ixlib=rb-4.1.0&q=85",
+    "restaurant_outdoor_1": "https://images.unsplash.com/photo-1782215923072-e9988432bf5e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwyfHxtaWRkbGUlMjBlYXN0ZXJuJTIwcmVzdGF1cmFudCUyMG91dGRvb3J8ZW58MHx8fHwxNzg2MTIyMDY0fDA&ixlib=rb-4.1.0&q=85",
+    "restaurant_outdoor_2": "https://images.unsplash.com/photo-1694283725126-b993ce1f65e4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxtaWRkbGUlMjBlYXN0ZXJuJTIwcmVzdGF1cmFudCUyMG91dGRvb3J8ZW58MHx8fHwxNzg2MTIyMDY0fDA&ixlib=rb-4.1.0&q=85",
+    "food_spread_1": "https://images.unsplash.com/photo-1748540459503-19efc015143b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwyfHxtZWRpdGVycmFuZWFuJTIwZm9vZCUyMHRhYmxlfGVufDB8fHx8MTc4NjEyMjA2M3ww&ixlib=rb-4.1.0&q=85",
+    "food_spread_2": "https://images.unsplash.com/photo-1653611540493-b3a896319fbf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwxfHxtZWRpdGVycmFuZWFuJTIwZm9vZCUyMHRhYmxlfGVufDB8fHx8MTc4NjEyMjA2M3ww&ixlib=rb-4.1.0&q=85"
+  },
+  "instructions_to_main_agent": [
+    "TECH STACK: Use React with `.js` and `.jsx` extensions ONLY (NO `.tsx`).",
+    "COMMENTS: The user explicitly requested Arabic comments explaining the JS code. Provide thorough inline comments in Arabic.",
+    "CSS ARCHITECTURE: Create separate CSS files as requested by user (e.g., `colors.css`, `base.css`, `responsive.css`) and import them into your main `index.css` or `App.css`. Use CSS variables for themes.",
+    "RTL/LTR: Implement a language toggle context. Wrap the app in a provider that changes `document.dir` and `document.documentElement.lang`. Arabic is the default.",
+    "VIDEO HERO: Include an HTML `<video>` element (use a placeholder src if needed) with `autoPlay loop muted playsInline`. Use 'hero_fallback' image as poster.",
+    "RESTAURANT DASHBOARD: Create a separate view/route for the restaurant dashboard. It must show new reservations and play a notification sound.",
+    "MAPS & YOUTUBE: Embed a Google Map pointing to Darkoush, Syria. Include a section embedding YouTube videos.",
+    "DO NOT use a fully transparent background for headers or dropdowns. Apply glassmorphism (backdrop-blur + semi-transparent bg)."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": "Do not use 'transition: all'. Never center align the main App container. Avoid AI emoji characters. Use generative spacing like p-12, p-24. Create depth using layered z-index and glassmorphism. Use sonner for toasts. Do not use standard generic SaaS blue; adhere strictly to the Earthy Nature color palette."
+}
