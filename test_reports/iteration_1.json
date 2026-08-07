@@ -1,0 +1,81 @@
+{
+  "summary": "Tested the public API and end-to-end Arabic/English home, booking, dashboard live polling, status actions, owner links, and mobile layout. Core flows work. Backend regression: 10/11 passed. Frontend: all requested flows passed except hero video playback; serious dashboard-key exposure and weak reservation validation were also found.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/admin/links",
+        "issue": "Unauthenticated public endpoint returns every restaurant dashboard key. /links consumes it without owner authentication, so anyone can open all supposedly private dashboards and confirm/cancel reservations. Keys are also hard-coded in server.py; secure the owner route and rotate all exposed keys.",
+        "priority": "CRITICAL"
+      },
+      {
+        "endpoint": "/api/reservations",
+        "issue": "Malformed required fields are accepted and persisted (200): empty phone, date='not-a-date', time='99:99', and effectively blank/whitespace name. Expected request validation failure (422).",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "HomePage hero video",
+        "issue": "The 14 MB /assets/hero.mp4 does not play in the tested Chromium browser. Media error code 4: DEMUXER_ERROR_NO_SUPPORTED_STREAMS; readyState remains 0 and only the poster is shown. Provide a broadly supported WebM/VP9 fallback and verify the MP4 encode.",
+        "selector": "video[src='/assets/hero.mp4']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Owner links / private dashboards",
+        "issue": "The public /links page reveals all six secret dashboard URLs with no authentication, defeating dashboard privacy and permitting unauthorized status changes.",
+        "affected_selectors": ["[data-testid='links-page']", "[data-testid^='open-link-']", "[data-testid^='copy-link-']"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Restaurant booking form",
+        "issues": [
+          "Uses the browser-native input[type=date] picker rather than the app's shadcn calendar component, producing inconsistent browser/platform UX."
+        ]
+      },
+      {
+        "screen": "Homepage imagery",
+        "issues": [
+          "With video playback failing, the dominant hero visual is a generic Unsplash mountain-river poster rather than identifiable Darkoush imagery; other major images are also generic stock assets."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Protect /api/admin/links and /links with owner authentication/authorization; stop returning reusable dashboard keys publicly and rotate every exposed key.",
+    "Use constrained Pydantic fields/types for trimmed non-empty name, validated phone, real future date, and valid allowed time.",
+    "Re-encode hero media for browser compatibility and add a WebM/VP9 source fallback.",
+    "Replace the native date input with the project calendar component if consistent branded UX is required.",
+    "Use authentic Darkoush imagery or clearly verified local assets instead of generic stock visuals.",
+    "Retest security, malformed inputs, hero playback, and all dashboard actions after fixes."
+  ],
+  "critical_code_review_comments": [
+    "Dashboard secrets are hard-coded in /app/backend/server.py and exposed by an unauthenticated API. Move secrets to secure per-restaurant credentials/storage, hash or otherwise protect them where appropriate, add owner authorization, and rotate them.",
+    "DashboardPage treats every fetch failure as a bad key and never resets error to false; a transient polling/network failure can permanently replace a valid dashboard with the invalid-key screen until reload.",
+    "HomePage and LinksPage silently swallow API errors, while RestaurantPage collapses loading and fetch failure into the same perpetual '...' state. Add explicit loading, empty, and retryable error states.",
+    "Status action failures are not caught in DashboardPage, so confirm/cancel network errors provide no user feedback.",
+    "POST /api/reservations returns 200 rather than the conventional 201 Created."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/iteration_1.json"
+  ],
+  "success_rate": {
+    "backend": "91% (10/11 tests passed)",
+    "frontend": "94% (all requested flows passed except hero video playback)"
+  },
+  "seed_data_creation": "Created TEST_API_b3bd48e2f2, TEST_API_cb9bebdeb3, TEST_UI_BOOKING_1786123, TEST_LIVE_CONFIRM_1786124, TEST_LIVE_CANCEL_1786125, and malformed TEST_ reservation in bawabat-darkoush. No delete endpoint exists; status-flow records were confirmed/cancelled where applicable.",
+  "should_call_test_agent_after_fix": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use the external URL from frontend/.env. Backend suite is ready and JUnit output is generated. Existing TEST_ records remain because the API has no delete endpoint. Retest the hero using media readyState/error, not poster visibility. Dashboard polling was verified within 8 seconds and Arabic toast/status changes passed.",
+  "rca_of_the_issue": "Hero: the sole MP4 source contains streams the test Chromium media pipeline cannot decode, and no alternate source exists. Validation: ReservationCreate declares name/phone/date/time as unconstrained strings, so syntactically invalid values pass Pydantic and are inserted. Privacy: /api/admin/links has no authentication and intentionally serializes each raw key; /links makes those URLs available to any visitor."
+}
