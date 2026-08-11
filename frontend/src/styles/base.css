@@ -44,7 +44,7 @@ html[lang="en"] body {
   padding-inline: 1.25rem;
 }
 
-/* ---- زجاجية (للهيدر الشفاف فوق الفيديو) ---- */
+/* ---- زجاجية (للهيدر فوق الفيديو) ---- */
 .glass {
   background: rgba(250, 250, 250, 0.82);
   backdrop-filter: blur(16px);
@@ -58,15 +58,15 @@ html[lang="en"] body {
 }
 
 /* ---- الأزرار ---- */
-/* الزر الرئيسي (احجز الآن) */
 .btn-accent {
   background: var(--color-accent);
   color: #fff;
   border-radius: 999px;
   font-weight: 700;
-  padding: 0.8rem 2rem;
+  padding: 0.85rem 2.1rem;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   transition: transform 0.25s ease-out, background-color 0.25s ease-out, box-shadow 0.25s ease-out;
 }
@@ -75,16 +75,22 @@ html[lang="en"] body {
   transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(192, 94, 68, 0.35);
 }
+.btn-accent:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
 
-/* زر ثانوي (حدود بس) */
 .btn-outline {
   border: 1.5px solid rgba(255, 255, 255, 0.7);
   color: #fff;
   border-radius: 999px;
   font-weight: 600;
-  padding: 0.8rem 2rem;
+  padding: 0.85rem 2.1rem;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   transition: background-color 0.25s ease-out, transform 0.25s ease-out;
 }
@@ -113,7 +119,7 @@ html[lang="en"] body {
   transform: scale(1.06);
 }
 
-/* شارة (Badge) صغيرة للتخصصات */
+/* شارة صغيرة للتخصصات */
 .chip {
   background: var(--color-surface);
   color: var(--color-primary);
@@ -141,7 +147,7 @@ html[lang="en"] body {
   box-shadow: 0 0 0 3px rgba(30, 63, 32, 0.14);
 }
 
-/* ---- حركة الظهور المتدرج (staggered fade-up) ---- */
+/* ---- حركة الظهور المتدرج ---- */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(18px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -157,6 +163,15 @@ html[lang="en"] body {
 }
 .row-new {
   animation: pulseNew 1.2s ease-out 3;
+}
+
+/* نبض حي لزر الصوت المفعّل */
+@keyframes softPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+.sound-live {
+  animation: softPulse 1.8s ease-in-out infinite;
 }
 
 /* شارة حالة الحجز */
@@ -183,4 +198,78 @@ html[lang="en"] body {
   height: 4px;
   border-radius: 999px;
   background: var(--color-accent);
+}
+
+/* ---- هيرو: طبقة جوية متدرجة ---- */
+.hero-section {
+  position: relative;
+  overflow: hidden;
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 20, 8, 0.25) 0%, rgba(10, 20, 8, 0.55) 55%, rgba(10, 20, 8, 0.78) 100%),
+    radial-gradient(ellipse at 70% 20%, rgba(192, 94, 68, 0.18), transparent 55%);
+  pointer-events: none;
+}
+
+/* اسم العلامة كبطل بصري */
+.brand-hero {
+  font-family: "Tajawal", "Outfit", sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: #fff;
+}
+
+/* خلفية قسم المميزات بنمط خفيف */
+.features-atmosphere {
+  background:
+    radial-gradient(circle at 10% 20%, rgba(74, 107, 70, 0.08), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(192, 94, 68, 0.07), transparent 35%),
+    var(--color-surface);
+}
+
+/* عنصر ميزة بدون بطاقة ثقيلة */
+.feature-item {
+  padding: 1.5rem 0.25rem;
+  border-block-end: 1px solid var(--color-border);
+  transition: transform 0.3s ease-out;
+}
+.feature-item:hover {
+  transform: translateY(-3px);
+}
+
+/* حالة التحميل / الخطأ */
+.state-box {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+/* لوحة الحجز بارزة */
+.booking-panel {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 1.5rem;
+  padding: 2rem;
+  box-shadow: 0 20px 50px rgba(18, 36, 15, 0.1);
+}
+
+/* شبكة بسيطة للتحميل */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #eee 25%, #f7f7f7 50%, #eee 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.75rem;
 }

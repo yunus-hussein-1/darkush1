@@ -17,7 +17,7 @@ export const translations = {
 
     // ---- قسم الهيرو (الفيديو) ----
     hero_kicker: "ريف إدلب الغربي — سوريا",
-    hero_title: "دركوش... لوحة من الجمال الطبيعي",
+    hero_title: "لوحة من الجمال الطبيعي على ضفاف العاصي",
     hero_sub: "بين الجبال الخضراء وعلى ضفاف نهر العاصي، احجز طاولتك بأجمل مطاعم دركوش من أي مكان بالعالم.",
     hero_cta_book: "احجز طاولتك",
     hero_cta_explore: "اكتشف دركوش",
@@ -108,6 +108,19 @@ export const translations = {
     links_copy: "نسخ الرابط",
     links_copied: "تم النسخ!",
     links_open: "فتح اللوحة",
+    links_gate_title: "دخول صاحب الموقع",
+    links_gate_sub: "هاي الصفحة محمية. أدخل مفتاح المالك حتى تشوف روابط لوحات المطاعم.",
+    links_gate_label: "مفتاح المالك",
+    links_gate_ph: "أدخل مفتاح المالك",
+    links_unlock: "فتح الروابط",
+    links_unlocked: "تم الدخول بنجاح",
+    links_bad_key: "مفتاح المالك غير صحيح",
+    links_logout: "تسجيل الخروج",
+
+    // ---- حالات عامة ----
+    load_error: "ما قدرنا نحمّل البيانات. تأكد من الاتصال وحاول مرة تانية.",
+    retry: "إعادة المحاولة",
+    dash_action_error: "ما قدرنا نحدّث حالة الحجز. حاول مرة تانية.",
 
     // ---- الفوتر ----
     footer_rights: "دركوش السورية — جميع الحقوق محفوظة",
@@ -124,7 +137,7 @@ export const translations = {
     brand: "Darkoush",
 
     hero_kicker: "Western Idlib Countryside — Syria",
-    hero_title: "Darkoush... a masterpiece of nature",
+    hero_title: "A masterpiece of nature on the Orontes banks",
     hero_sub: "Between green mountains on the banks of the Orontes river — book your table at Darkoush's finest restaurants from anywhere in the world.",
     hero_cta_book: "Book a Table",
     hero_cta_explore: "Explore Darkoush",
@@ -207,6 +220,18 @@ export const translations = {
     links_copy: "Copy Link",
     links_copied: "Copied!",
     links_open: "Open Dashboard",
+    links_gate_title: "Owner Access",
+    links_gate_sub: "This page is protected. Enter the owner key to view restaurant dashboard links.",
+    links_gate_label: "Owner key",
+    links_gate_ph: "Enter owner key",
+    links_unlock: "Unlock links",
+    links_unlocked: "Access granted",
+    links_bad_key: "Invalid owner key",
+    links_logout: "Sign out",
+
+    load_error: "We couldn't load the data. Check your connection and try again.",
+    retry: "Try again",
+    dash_action_error: "Couldn't update reservation status. Please try again.",
 
     footer_rights: "Darkoush Syria — All rights reserved",
     footer_tag: "Heaven on Earth",

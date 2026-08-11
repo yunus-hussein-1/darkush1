@@ -1,22 +1,25 @@
 /* ============================================================
    ملف التجاوب — responsive.css
-   مقاسات الجوالات واللابتوبات (Media Queries)
+   مقاسات الجوالات والتابلت واللابتوبات (Media Queries)
    الموبايل أولاً: الأساسي للجوال، ومنعدّل للشاشات الأكبر
    ============================================================ */
 
 /* ---------- الجوالات (حتى 767px) ---------- */
 @media (max-width: 767px) {
-  /* عنوان الهيرو أصغر على الجوال */
+  /* اسم العلامة والعنوان أصغر على الجوال */
+  .brand-hero {
+    font-size: 3.4rem !important;
+  }
   .hero-title {
-    font-size: 2.4rem !important;
-    line-height: 1.25 !important;
+    font-size: 1.55rem !important;
+    line-height: 1.35 !important;
   }
   .hero-sub {
     font-size: 1rem !important;
   }
   /* الهيرو بياخد ارتفاع أقل على الجوال */
   .hero-section {
-    min-height: 82vh !important;
+    min-height: 88vh !important;
   }
   /* مسافات الأقسام أقل على الجوال */
   .section-pad {
@@ -32,12 +35,18 @@
     flex-direction: column;
     align-items: stretch;
   }
+  .booking-panel {
+    padding: 1.35rem;
+  }
 }
 
 /* ---------- التابلت (768px حتى 1023px) ---------- */
 @media (min-width: 768px) and (max-width: 1023px) {
+  .brand-hero {
+    font-size: 5.5rem !important;
+  }
   .hero-title {
-    font-size: 3.4rem !important;
+    font-size: 2rem !important;
   }
   .container-x {
     padding-inline: 2rem;
@@ -46,8 +55,11 @@
 
 /* ---------- اللابتوبات والشاشات الكبيرة (1024px وأكثر) ---------- */
 @media (min-width: 1024px) {
+  .brand-hero {
+    font-size: 7rem !important;
+  }
   .hero-title {
-    font-size: 4.2rem !important;
+    font-size: 1.85rem !important;
   }
   .container-x {
     padding-inline: 2.5rem;
@@ -58,5 +70,8 @@
 @media (min-width: 1440px) {
   .container-x {
     max-width: 84rem;
+  }
+  .brand-hero {
+    font-size: 8rem !important;
   }
 }

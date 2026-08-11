@@ -31,6 +31,9 @@ export const updateReservationStatus = (id, status, key) =>
     .patch(`${API}/reservations/${id}`, { status }, { params: { key } })
     .then((r) => r.data);
 
-// جلب روابط لوحات المطاعم (لصفحة صاحب الموقع)
-export const fetchAdminLinks = () =>
-  axios.get(`${API}/admin/links`).then((r) => r.data);
+// جلب روابط لوحات المطاعم — محمي بمفتاح صاحب الموقع
+// ownerKey بينرسل بهيدر X-Owner-Key
+export const fetchAdminLinks = (ownerKey) =>
+  axios
+    .get(`${API}/admin/links`, { headers: { "X-Owner-Key": ownerKey } })
+    .then((r) => r.data);
