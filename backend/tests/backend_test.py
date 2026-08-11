@@ -8,12 +8,23 @@ import pytest
 import requests
 from dotenv import dotenv_values
 
-frontend_env = dotenv_values("/app/frontend/.env")
+frontend_env = dotenv_values("/workspace/frontend/.env")
+backend_env = dotenv_values("/workspace/backend/.env")
 base_url = os.environ.get("REACT_APP_BACKEND_URL") or frontend_env.get("REACT_APP_BACKEND_URL")
+if not base_url:
+    # fallback for /app path used in some environments
+    frontend_env = dotenv_values("/app/frontend/.env")
+    base_url = frontend_env.get("REACT_APP_BACKEND_URL")
 if not base_url:
     raise RuntimeError("REACT_APP_BACKEND_URL is missing")
 BASE_URL = base_url.rstrip("/")
-DASHBOARD_KEY = "dk-bawaba-7741"
+DASHBOARD_KEY = "dk-bawaba-9f2a81"
+OWNER_KEY = (
+    os.environ.get("OWNER_KEY")
+    or backend_env.get("OWNER_KEY")
+    or dotenv_values("/app/backend/.env").get("OWNER_KEY")
+    or "darkoush-owner-2026"
+)
 SLUG = "bawabat-darkoush"
 
 
@@ -37,7 +48,7 @@ def created_reservation(api_client):
         "notes": "TEST_automated reservation",
     }
     response = api_client.post(f"{BASE_URL}/api/reservations", json=payload, timeout=20)
-    assert response.status_code == 200, response.text
+    assert response.status_code in (200, 201), response.text
     reservation = response.json()
     assert isinstance(reservation["id"], str) and reservation["id"]
     assert reservation["name"] == payload["name"]
@@ -230,13 +241,26 @@ class TestReservations:
         )
 
 
-
-
 class TestOwnerLinks:
     """Owner dashboard links payload used by the links page."""
 
+    def test_admin_links_requires_owner_key(self, api_client):
+        unauth = api_client.get(f"{BASE_URL}/api/admin/links", timeout=20)
+        assert unauth.status_code == 401
+
+        bad = api_client.get(
+            f"{BASE_URL}/api/admin/links",
+            headers={"X-Owner-Key": "wrong"},
+            timeout=20,
+        )
+        assert bad.status_code == 401
+
     def test_admin_links_lists_all_restaurant_dashboards(self, api_client):
-        response = api_client.get(f"{BASE_URL}/api/admin/links", timeout=20)
+        response = api_client.get(
+            f"{BASE_URL}/api/admin/links",
+            headers={"X-Owner-Key": OWNER_KEY},
+            timeout=20,
+        )
         assert response.status_code == 200, response.text
         links = response.json()
         assert isinstance(links, list) and len(links) == 6

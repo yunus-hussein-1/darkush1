@@ -10,7 +10,9 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { fetchReservations, updateReservationStatus } from "../lib/api";
 import { playReservationSound, unlockAudio } from "../lib/sound";
 import { toast } from "sonner";
-import { Volume2, VolumeX, RefreshCw, CalendarDays, Hourglass, CheckCircle2, ListTodo } from "lucide-react";
+import {
+  Volume2, VolumeX, RefreshCw, CalendarDays, Hourglass, CheckCircle2, ListTodo,
+} from "lucide-react";
 
 export default function DashboardPage() {
   const { slug } = useParams();
@@ -18,17 +20,25 @@ export default function DashboardPage() {
   const key = params.get("key") || ""; // المفتاح السري من الرابط
   const { t, lang } = useLanguage();
 
-  const [data, setData] = useState(null);      // { restaurant, reservations }
-  const [error, setError] = useState(false);   // مفتاح خاطئ
+  const [data, setData] = useState(null); // { restaurant, reservations }
+  const [error, setError] = useState(false); // مفتاح خاطئ أو فشل دائم
   const [soundOn, setSoundOn] = useState(false);
-  const [newIds, setNewIds] = useState([]);    // الحجوزات الجديدة (للتمييز البصري)
-  const seenRef = useRef(null);                // معرّفات الحجوزات المشاهدة
+  const [newIds, setNewIds] = useState([]); // الحجوزات الجديدة (للتمييز البصري)
+  const seenRef = useRef(null); // معرّفات الحجوزات المشاهدة
+  const failCountRef = useRef(0); // عدد فشل التحديث المتتالي
+  const soundOnRef = useRef(false); // نسخة حديثة من حالة الصوت داخل الـ poll
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
 
   // جلب الحجوزات من السيرفر
   // initial=true بأول تحميل حتى ما يطلع صوت على الحجوزات القديمة
   const load = useCallback(async (initial = false) => {
     try {
       const res = await fetchReservations(slug, key);
+      failCountRef.current = 0;
+      setError(false);
       const ids = res.reservations.map((r) => r.id);
       if (initial) {
         seenRef.current = new Set(ids); // سجّل الموجود بدون صوت
@@ -36,7 +46,7 @@ export default function DashboardPage() {
         // طلّع الحجوزات الجديدة يلي ما شفناها قبل
         const fresh = res.reservations.filter((r) => !seenRef.current.has(r.id));
         if (fresh.length > 0) {
-          if (soundOn) playReservationSound(); // صوت التنبيه
+          if (soundOnRef.current) playReservationSound(); // صوت التنبيه
           toast.success(`${t("dash_new")} ${t("dash_new_msg")}: ${fresh[0].name}`);
           setNewIds(fresh.map((r) => r.id));
           // شيل التمييز بعد 10 ثواني
@@ -46,9 +56,13 @@ export default function DashboardPage() {
       }
       setData(res);
     } catch {
-      setError(true);
+      // ما منحوّل الشاشة لخطأ دائم على أول فشل شبكة مؤقت
+      failCountRef.current += 1;
+      if (initial || failCountRef.current >= 3) {
+        setError(true);
+      }
     }
-  }, [slug, key, soundOn, t]);
+  }, [slug, key, t]);
 
   // أول تحميل + تحديث تلقائي كل 5 ثواني
   useEffect(() => {
@@ -66,18 +80,37 @@ export default function DashboardPage() {
 
   // تأكيد أو إلغاء حجز
   const setStatus = async (id, status) => {
-    await updateReservationStatus(id, status, key);
-    load(false);
+    try {
+      await updateReservationStatus(id, status, key);
+      await load(false);
+    } catch {
+      toast.error(t("dash_action_error"));
+    }
   };
 
-  if (error) {
+  if (error && !data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8 text-center" data-testid="dashboard-error">
-        <p className="font-bold text-lg" style={{ color: "var(--color-cancelled)" }}>{t("dash_bad_key")}</p>
+        <div>
+          <p className="font-bold text-lg mb-4" style={{ color: "var(--color-cancelled)" }}>
+            {t("dash_bad_key")}
+          </p>
+          <button type="button" className="btn-accent" onClick={() => load(true)} data-testid="dashboard-retry">
+            <RefreshCw size={16} /> {t("retry")}
+          </button>
+        </div>
       </div>
     );
   }
-  if (!data) return <div className="min-h-screen flex items-center justify-center">...</div>;
+
+  if (!data) {
+    return (
+      <div className="state-box" data-testid="dashboard-loading">
+        <div className="skeleton h-10 w-64" />
+        <div className="skeleton h-40 w-full max-w-3xl" />
+      </div>
+    );
+  }
 
   const { restaurant, reservations } = data;
   const today = new Date().toISOString().slice(0, 10);
@@ -99,13 +132,15 @@ export default function DashboardPage() {
             <h1 className="font-head text-3xl font-black text-white" data-testid="dashboard-restaurant-name">
               {lang === "ar" ? restaurant.name_ar : restaurant.name_en}
             </h1>
-            <p className="text-white/70 text-sm mt-1">{t("dash_title")} — {t("dash_live")}</p>
+            <p className="text-white/70 text-sm mt-1">
+              {t("dash_title")} — {t("dash_live")}
+            </p>
           </div>
           {/* زر تفعيل الصوت */}
           <button
             onClick={enableSound}
             data-testid="sound-toggle-btn"
-            className="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-transform hover:-translate-y-0.5"
+            className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-transform hover:-translate-y-0.5 ${soundOn ? "sound-live" : ""}`}
             style={{ background: soundOn ? "var(--color-confirmed)" : "var(--color-accent)", color: "#fff" }}
           >
             {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
@@ -118,7 +153,12 @@ export default function DashboardPage() {
         {/* بطاقات الإحصائيات */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
           {stats.map((s) => (
-            <div key={s.id} className="bg-white rounded-xl border p-5 flex items-center gap-4" style={{ borderColor: "var(--color-border)" }} data-testid={`stat-${s.id}`}>
+            <div
+              key={s.id}
+              className="bg-white border p-5 flex items-center gap-4"
+              style={{ borderColor: "var(--color-border)", borderRadius: "8px" }}
+              data-testid={`stat-${s.id}`}
+            >
               <s.icon size={26} style={{ color: "var(--color-secondary)" }} />
               <div>
                 <p className="text-2xl font-black" style={{ color: "var(--color-primary)" }}>{s.value}</p>
@@ -130,16 +170,37 @@ export default function DashboardPage() {
 
         {/* جدول الحجوزات */}
         {reservations.length === 0 ? (
-          <div className="bg-white rounded-xl border p-14 text-center" style={{ borderColor: "var(--color-border)" }} data-testid="dashboard-empty">
-            <RefreshCw size={30} className="mx-auto mb-4 animate-spin" style={{ color: "var(--color-secondary)", animationDuration: "3s" }} />
+          <div
+            className="bg-white border p-14 text-center"
+            style={{ borderColor: "var(--color-border)", borderRadius: "8px" }}
+            data-testid="dashboard-empty"
+          >
+            <RefreshCw
+              size={30}
+              className="mx-auto mb-4 animate-spin"
+              style={{ color: "var(--color-secondary)", animationDuration: "3s" }}
+            />
             <p style={{ color: "var(--color-text-muted)" }}>{t("dash_empty")}</p>
           </div>
         ) : (
-          <div className="dash-table-wrap bg-white rounded-xl border overflow-hidden" style={{ borderColor: "var(--color-border)" }} data-testid="reservations-table">
+          <div
+            className="dash-table-wrap bg-white border overflow-hidden"
+            style={{ borderColor: "var(--color-border)", borderRadius: "8px" }}
+            data-testid="reservations-table"
+          >
             <table className="w-full text-sm min-w-[820px]">
               <thead>
                 <tr className="text-start" style={{ background: "var(--color-surface)" }}>
-                  {[t("dash_th_name"), t("dash_th_phone"), t("dash_th_guests"), t("dash_th_date"), t("dash_th_time"), t("dash_th_notes"), t("dash_th_status"), t("dash_th_actions")].map((h) => (
+                  {[
+                    t("dash_th_name"),
+                    t("dash_th_phone"),
+                    t("dash_th_guests"),
+                    t("dash_th_date"),
+                    t("dash_th_time"),
+                    t("dash_th_notes"),
+                    t("dash_th_status"),
+                    t("dash_th_actions"),
+                  ].map((h) => (
                     <th key={h} className="text-start font-bold px-4 py-3.5">{h}</th>
                   ))}
                 </tr>
@@ -149,7 +210,10 @@ export default function DashboardPage() {
                   <tr
                     key={r.id}
                     className={`border-t ${newIds.includes(r.id) ? "row-new" : ""}`}
-                    style={{ borderColor: "var(--color-border)", background: newIds.includes(r.id) ? "#FDF3EF" : undefined }}
+                    style={{
+                      borderColor: "var(--color-border)",
+                      background: newIds.includes(r.id) ? "#FDF3EF" : undefined,
+                    }}
                     data-testid={`reservation-row-${r.id}`}
                   >
                     <td className="px-4 py-3.5 font-bold">{r.name}</td>
@@ -159,15 +223,27 @@ export default function DashboardPage() {
                     <td className="px-4 py-3.5">{r.time}</td>
                     <td className="px-4 py-3.5 max-w-[180px] truncate">{r.notes || "—"}</td>
                     <td className="px-4 py-3.5">
-                      <span className={`status-badge status-${r.status}`} data-testid={`status-badge-${r.id}`}>{t(`st_${r.status}`)}</span>
+                      <span className={`status-badge status-${r.status}`} data-testid={`status-badge-${r.id}`}>
+                        {t(`st_${r.status}`)}
+                      </span>
                     </td>
                     <td className="px-4 py-3.5">
                       {r.status === "pending" && (
                         <div className="flex gap-2">
-                          <button onClick={() => setStatus(r.id, "confirmed")} data-testid={`confirm-btn-${r.id}`} className="text-xs font-bold text-white rounded-full px-3 py-1.5" style={{ background: "var(--color-confirmed)" }}>
+                          <button
+                            onClick={() => setStatus(r.id, "confirmed")}
+                            data-testid={`confirm-btn-${r.id}`}
+                            className="text-xs font-bold text-white px-3 py-1.5"
+                            style={{ background: "var(--color-confirmed)", borderRadius: "6px" }}
+                          >
                             {t("dash_confirm")}
                           </button>
-                          <button onClick={() => setStatus(r.id, "cancelled")} data-testid={`cancel-btn-${r.id}`} className="text-xs font-bold text-white rounded-full px-3 py-1.5" style={{ background: "var(--color-cancelled)" }}>
+                          <button
+                            onClick={() => setStatus(r.id, "cancelled")}
+                            data-testid={`cancel-btn-${r.id}`}
+                            className="text-xs font-bold text-white px-3 py-1.5"
+                            style={{ background: "var(--color-cancelled)", borderRadius: "6px" }}
+                          >
                             {t("dash_cancel")}
                           </button>
                         </div>

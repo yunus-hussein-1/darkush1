@@ -2,41 +2,55 @@
 #   دركوش السورية — السيرفر الخلفي (FastAPI + MongoDB)
 #   هاد الملف مسؤول عن:
 #   1) قائمة المطاعم (تنزرع بقاعدة البيانات أول تشغيل)
-#   2) استقبال حجوزات الزبائن
+#   2) استقبال حجوزات الزبائن مع التحقق من البيانات
 #   3) لوحة كل مطعم (محمية بمفتاح سري خاص بكل مطعم)
+#   4) روابط اللوحات لصاحب الموقع (محمية بمفتاح المالك)
 # ============================================================
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Header
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import re
 import uuid
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date as date_cls
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / ".env")
 
 # الاتصال بقاعدة البيانات (العنوان واسم القاعدة من ملف .env فقط)
-mongo_url = os.environ['MONGO_URL']
+mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[os.environ["DB_NAME"]]
+
+# مفتاح صاحب الموقع — لازم ينرسل بهيدر X-Owner-Key لصفحة الروابط
+OWNER_KEY = os.environ.get("OWNER_KEY", "darkoush-owner-2026")
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
+# أوقات الحجز المسموحة (نفس القائمة بالواجهة)
+ALLOWED_TIMES = {
+    "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
+    "18:00", "19:00", "20:00", "21:00", "22:00", "23:00",
+}
+
+# نمط رقم الهاتف: أرقام ومسافات و+ و - فقط، طول منطقي
+PHONE_RE = re.compile(r"^\+?[0-9][0-9\s\-]{7,18}$")
+
 
 # ------------------------------------------------------------
 # قائمة مطاعم دركوش — تقدر تعدل الأسماء والصور والأرقام من هنا
-# key = المفتاح السري للوحة المطعم (بيظهر برابط اللوحة)
+# key = المفتاح السري للوحة المطعم (بيظهر برابط اللوحة لصاحب الموقع فقط)
 # ------------------------------------------------------------
 RESTAURANTS = [
     {
         "slug": "bawabat-darkoush",
-        "key": "dk-bawaba-7741",
+        "key": "dk-bawaba-9f2a81",
         "name_ar": "مطعم ومنتزه بوابة دركوش",
         "name_en": "Bawabat Darkoush Restaurant & Park",
         "desc_ar": "إطلالة مباشرة على نهر العاصي مع جلسات عائلية وأجواء طبيعية هادئة، مشهور بالمأكولات الشرقية والمشاوي ضمن بيئة تجمع بين المطعم والمنتزه.",
@@ -50,7 +64,7 @@ RESTAURANTS = [
     },
     {
         "slug": "ain-al-sakhna",
-        "key": "dk-sakhna-5520",
+        "key": "dk-sakhna-4c7e20",
         "name_ar": "مطعم عين السخنة",
         "name_en": "Ain Al-Sakhna Restaurant",
         "desc_ar": "ليس مجرد مطعم، بل رحلة بين الطبيعة والمذاق الأصيل. يشتهر بأطباق السمك النهري والبحري، جولات بالقوارب، وملحق ألعاب للأطفال.",
@@ -64,7 +78,7 @@ RESTAURANTS = [
     },
     {
         "slug": "nahr-al-assi",
-        "key": "dk-assi-3318",
+        "key": "dk-assi-8b1d55",
         "name_ar": "مطعم نهر العاصي",
         "name_en": "Nahr Al-Assi Restaurant",
         "desc_ar": "جلسات على ضفاف النهر مباشرة مع أشهى المشاوي والمقبلات الشامية، وأصوات المياه ترافق سهرتك.",
@@ -78,7 +92,7 @@ RESTAURANTS = [
     },
     {
         "slug": "ain-al-zarqa",
-        "key": "dk-zarqa-9904",
+        "key": "dk-zarqa-3e90c4",
         "name_ar": "منتزه ومطعم عين الزرقا",
         "name_en": "Ain Al-Zarqa Park & Restaurant",
         "desc_ar": "عند نبع عين الزرقا الشهير بشلالاته، أجواء باردة صيفاً وإطلالات على المياه المتدفقة بين الأشجار.",
@@ -92,7 +106,7 @@ RESTAURANTS = [
     },
     {
         "slug": "buhairat-darkoush",
-        "key": "dk-buhaira-2267",
+        "key": "dk-buhaira-7a6f12",
         "name_ar": "مطعم بحيرة دركوش",
         "name_en": "Darkoush Lake Restaurant",
         "desc_ar": "على ضفاف بحيرة دركوش الهادئة، وجهة محبي التنزه وصيد الأسماك وركوب القوارب مع سفرة شامية غنية.",
@@ -106,7 +120,7 @@ RESTAURANTS = [
     },
     {
         "slug": "al-jibal-al-khodr",
-        "key": "dk-jibal-6153",
+        "key": "dk-jibal-2d5b88",
         "name_ar": "استراحة الجبال الخضر",
         "name_en": "Green Mountains Resthouse",
         "desc_ar": "بين الجبال الخضراء المطلة على الوادي، مكان هادئ للعائلات مع قهوة عربية وأكل بيتي على الأصول.",
@@ -126,12 +140,53 @@ RESTAURANTS = [
 # ------------------------------------------------------------
 class ReservationCreate(BaseModel):
     restaurant_slug: str
-    name: str
+    name: str = Field(min_length=2, max_length=80)
     phone: str
     guests: int = Field(ge=1, le=100)
     date: str
     time: str
     notes: Optional[str] = ""
+
+    # قصّ المسافات الزائدة من الاسم والملاحظات
+    @field_validator("name")
+    @classmethod
+    def name_must_be_meaningful(cls, v: str) -> str:
+        cleaned = " ".join(v.split())
+        if len(cleaned) < 2:
+            raise ValueError("Name is too short")
+        return cleaned
+
+    @field_validator("phone")
+    @classmethod
+    def phone_must_look_valid(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not PHONE_RE.match(cleaned):
+            raise ValueError("Invalid phone number")
+        return cleaned
+
+    @field_validator("date")
+    @classmethod
+    def date_must_be_iso_future_or_today(cls, v: str) -> str:
+        try:
+            parsed = date_cls.fromisoformat(v.strip())
+        except ValueError as exc:
+            raise ValueError("Invalid date format, use YYYY-MM-DD") from exc
+        if parsed < date_cls.today():
+            raise ValueError("Date cannot be in the past")
+        return parsed.isoformat()
+
+    @field_validator("time")
+    @classmethod
+    def time_must_be_allowed(cls, v: str) -> str:
+        cleaned = v.strip()
+        if cleaned not in ALLOWED_TIMES:
+            raise ValueError("Time is not in the allowed slots")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def notes_trim(cls, v: Optional[str]) -> str:
+        return (v or "").strip()[:500]
 
 
 class StatusUpdate(BaseModel):
@@ -163,7 +218,7 @@ async def get_restaurant(slug: str):
 
 
 # إنشاء حجز جديد من الزبون
-@api_router.post("/reservations")
+@api_router.post("/reservations", status_code=201)
 async def create_reservation(data: ReservationCreate):
     rest = await db.restaurants.find_one({"slug": data.restaurant_slug})
     if not rest:
@@ -204,10 +259,14 @@ async def update_reservation(reservation_id: str, data: StatusUpdate, key: str =
     return {"ok": True}
 
 
-# صفحة الروابط لصاحب الموقع: روابط لوحات كل المطاعم
+# صفحة الروابط لصاحب الموقع: محمية بمفتاح المالك (X-Owner-Key)
 @api_router.get("/admin/links")
-async def admin_links():
-    docs = await db.restaurants.find({}, {"_id": 0, "slug": 1, "key": 1, "name_ar": 1, "name_en": 1}).to_list(100)
+async def admin_links(x_owner_key: Optional[str] = Header(default=None)):
+    if not x_owner_key or x_owner_key != OWNER_KEY:
+        raise HTTPException(status_code=401, detail="Owner key required")
+    docs = await db.restaurants.find(
+        {}, {"_id": 0, "slug": 1, "key": 1, "name_ar": 1, "name_en": 1}
+    ).to_list(100)
     return docs
 
 
@@ -216,21 +275,29 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
 logger = logging.getLogger(__name__)
 
 
-# زرع المطاعم بقاعدة البيانات عند تشغيل السيرفر (ما بيكرر الموجود)
+# زرع/تحديث المطاعم بقاعدة البيانات عند تشغيل السيرفر
+# منحدّث المفاتيح والأسماء حتى لو السجل موجود (تدوير المفاتيح)
 @app.on_event("startup")
 async def seed_restaurants():
     for r in RESTAURANTS:
-        await db.restaurants.update_one({"slug": r["slug"]}, {"$setOnInsert": r}, upsert=True)
-    logger.info("Restaurants seeded")
+        await db.restaurants.update_one(
+            {"slug": r["slug"]},
+            {"$set": r},
+            upsert=True,
+        )
+    logger.info("Restaurants seeded/updated")
 
 
 @app.on_event("shutdown")

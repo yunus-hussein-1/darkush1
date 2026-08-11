@@ -16,6 +16,24 @@ export const unlockAudio = () => {
   if (audioCtx.state === "suspended") {
     audioCtx.resume();
   }
+  return audioCtx;
+};
+
+// تشغيل نغمة واحدة بتردد ووقت معيّن
+const playTone = (freq, start, duration = 0.45, volume = 0.32) => {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator(); // مولّد الموجة الصوتية
+  const gain = audioCtx.createGain(); // للتحكم بشدة الصوت
+  osc.type = "sine"; // موجة ناعمة
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.03); // هجوم سريع
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration); // خفوت تدريجي
+
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.05);
 };
 
 // تشغيل نغمة التنبيه: ثلاث نغمات متتالية (دينغ-دينغ-دينغ)
@@ -25,22 +43,10 @@ export const playReservationSound = () => {
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
 
-    // النغمات: ترددات موسيقية لطيفة (نغمة صاعدة)
-    const notes = [880, 1174.66, 1567.98]; // لا، ري، صول
+    // النغمات: ترددات موسيقية لطيفة (نغمة صاعدة) — لا، ري، صول
+    const notes = [880, 1174.66, 1567.98];
     notes.forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();  // مولّد الموجة الصوتية
-      const gain = audioCtx.createGain();        // للتحكم بشدة الصوت
-      osc.type = "sine";                         // موجة ناعمة
-      osc.frequency.value = freq;
-
-      const start = now + i * 0.18;              // كل نغمة بعد اللي قبلها
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.35, start + 0.03); // هجوم سريع
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5); // خفوت تدريجي
-
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + 0.55);
+      playTone(freq, now + i * 0.18, 0.5, 0.35);
     });
   } catch (e) {
     // إذا المتصفح ما دعم الصوت منكمل بدون ما نكسر الصفحة
